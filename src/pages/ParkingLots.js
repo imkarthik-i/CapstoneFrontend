@@ -6,7 +6,9 @@ import { useAuth } from '../context/AuthContext';
 const ParkingLots = () => {
   const { isAdmin } = useAuth();
   const [lots, setLots] = useState([]);
-  const [showModal, setShowModal] = useState(false);
+  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [selectedLot, setSelectedLot] = useState(null);
   const [formData, setFormData] = useState({
     lotName: '',
     location: '',
@@ -32,19 +34,52 @@ const ParkingLots = () => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
-  const handleSubmit = async (e) => {
+  const handleCreate = async (e) => {
     e.preventDefault();
     setError('');
     setSuccess('');
     try {
       await parkingLotAPI.create(formData);
       setSuccess('Parking lot created successfully');
-      setShowModal(false);
+      setShowCreateModal(false);
       setFormData({ lotName: '', location: '', totalSlots: 0 });
       fetchLots();
     } catch (err) {
       setError(err.response?.data?.message || 'Failed to create parking lot');
     }
+  };
+
+  const handleEdit = async (e) => {
+    e.preventDefault();
+    setError('');
+    setSuccess('');
+    try {
+      await parkingLotAPI.update(selectedLot.lotId, formData);
+      setSuccess('Parking lot updated successfully');
+      setShowEditModal(false);
+      setSelectedLot(null);
+      fetchLots();
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to update parking lot');
+    }
+  };
+
+  const handleDelete = async (id) => {
+    if (window.confirm('Are you sure you want to delete this parking lot?')) {
+      try {
+        await parkingLotAPI.delete(id);
+        setSuccess('Parking lot deleted successfully');
+        fetchLots();
+      } catch (err) {
+        setError(err.response?.data?.message || 'Failed to delete parking lot');
+      }
+    }
+  };
+
+  const openEdit = (lot) => {
+    setSelectedLot(lot);
+    setFormData({ lotName: lot.lotName, location: lot.location, totalSlots: lot.totalSlots });
+    setShowEditModal(true);
   };
 
   return (
@@ -55,7 +90,7 @@ const ParkingLots = () => {
           <p className="text-muted mb-0">Manage parking lot locations</p>
         </div>
         {isAdmin && (
-          <Button variant="primary" onClick={() => setShowModal(true)}>
+          <Button variant="primary" onClick={() => setShowCreateModal(true)}>
             + Add New Lot
           </Button>
         )}
@@ -73,6 +108,7 @@ const ParkingLots = () => {
                 <th>Lot Name</th>
                 <th>Location</th>
                 <th>Total Slots</th>
+                {isAdmin && <th>Actions</th>}
               </tr>
             </thead>
             <tbody>
@@ -82,11 +118,17 @@ const ParkingLots = () => {
                   <td><strong>{lot.lotName}</strong></td>
                   <td>{lot.location}</td>
                   <td>{lot.totalSlots}</td>
+                  {isAdmin && (
+                    <td>
+                      <Button variant="outline-primary" size="sm" className="me-2" onClick={() => openEdit(lot)}>Edit</Button>
+                      <Button variant="outline-danger" size="sm" onClick={() => handleDelete(lot.lotId)}>Delete</Button>
+                    </td>
+                  )}
                 </tr>
               ))}
               {lots.length === 0 && (
                 <tr>
-                  <td colSpan="4" className="text-center text-muted py-4">
+                  <td colSpan={isAdmin ? 5 : 4} className="text-center text-muted py-4">
                     No parking lots found
                   </td>
                 </tr>
@@ -96,53 +138,56 @@ const ParkingLots = () => {
         </Card.Body>
       </Card>
 
-      <Modal show={showModal} onHide={() => setShowModal(false)} centered>
+      {/* Create Modal */}
+      <Modal show={showCreateModal} onHide={() => setShowCreateModal(false)} centered>
         <Modal.Header closeButton className="bg-primary text-white">
           <Modal.Title>Add New Parking Lot</Modal.Title>
         </Modal.Header>
-        <Form onSubmit={handleSubmit}>
+        <Form onSubmit={handleCreate}>
           <Modal.Body>
             <Form.Group className="mb-3">
               <Form.Label>Lot Name</Form.Label>
-              <Form.Control
-                type="text"
-                name="lotName"
-                value={formData.lotName}
-                onChange={handleChange}
-                placeholder="Enter lot name"
-                required
-              />
+              <Form.Control type="text" name="lotName" value={formData.lotName} onChange={handleChange} placeholder="Enter lot name" required />
             </Form.Group>
             <Form.Group className="mb-3">
               <Form.Label>Location</Form.Label>
-              <Form.Control
-                type="text"
-                name="location"
-                value={formData.location}
-                onChange={handleChange}
-                placeholder="Enter location"
-                required
-              />
+              <Form.Control type="text" name="location" value={formData.location} onChange={handleChange} placeholder="Enter location" required />
             </Form.Group>
             <Form.Group className="mb-3">
               <Form.Label>Total Slots</Form.Label>
-              <Form.Control
-                type="number"
-                name="totalSlots"
-                value={formData.totalSlots}
-                onChange={handleChange}
-                min="1"
-                required
-              />
+              <Form.Control type="number" name="totalSlots" value={formData.totalSlots} onChange={handleChange} min="1" required />
             </Form.Group>
           </Modal.Body>
           <Modal.Footer>
-            <Button variant="secondary" onClick={() => setShowModal(false)}>
-              Cancel
-            </Button>
-            <Button variant="primary" type="submit">
-              Create Lot
-            </Button>
+            <Button variant="secondary" onClick={() => setShowCreateModal(false)}>Cancel</Button>
+            <Button variant="primary" type="submit">Create Lot</Button>
+          </Modal.Footer>
+        </Form>
+      </Modal>
+
+      {/* Edit Modal */}
+      <Modal show={showEditModal} onHide={() => setShowEditModal(false)} centered>
+        <Modal.Header closeButton className="bg-warning text-white">
+          <Modal.Title>Edit Parking Lot</Modal.Title>
+        </Modal.Header>
+        <Form onSubmit={handleEdit}>
+          <Modal.Body>
+            <Form.Group className="mb-3">
+              <Form.Label>Lot Name</Form.Label>
+              <Form.Control type="text" name="lotName" value={formData.lotName} onChange={handleChange} required />
+            </Form.Group>
+            <Form.Group className="mb-3">
+              <Form.Label>Location</Form.Label>
+              <Form.Control type="text" name="location" value={formData.location} onChange={handleChange} required />
+            </Form.Group>
+            <Form.Group className="mb-3">
+              <Form.Label>Total Slots</Form.Label>
+              <Form.Control type="number" name="totalSlots" value={formData.totalSlots} onChange={handleChange} min="1" required />
+            </Form.Group>
+          </Modal.Body>
+          <Modal.Footer>
+            <Button variant="secondary" onClick={() => setShowEditModal(false)}>Cancel</Button>
+            <Button variant="warning" type="submit">Save Changes</Button>
           </Modal.Footer>
         </Form>
       </Modal>

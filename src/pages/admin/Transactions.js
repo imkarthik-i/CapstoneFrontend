@@ -32,11 +32,11 @@ export default function Transactions() {
 
   const columns = [
     { header: 'Transaction ID', accessor: 'transactionId', sortable: true },
-    { header: 'Vehicle', accessor: 'vehicleNumber', cell: (row) => row.vehicle?.vehicleNumber || row.vehicleNumber || '—' },
-    { header: 'Slot', accessor: 'slotNumber', cell: (row) => row.slot?.slotNumber || row.slotNumber || '—' },
+    { header: 'Vehicle', accessor: 'vehicleNumber', cell: (row) => row.vehicleNumber || '—' },
+    { header: 'Slot', accessor: 'slotNumber', cell: (row) => row.slotNumber || '—' },
     { header: 'Entry Time', accessor: 'entryTime', cell: (row) => row.entryTime ? new Date(row.entryTime).toLocaleString() : '—' },
     { header: 'Exit Time', accessor: 'exitTime', cell: (row) => row.exitTime ? new Date(row.exitTime).toLocaleString() : '—' },
-    { header: 'Status', accessor: 'status', cell: (row) => <StatusBadge status={row.status === 'ACTIVE' ? 'ACTIVE' : 'INACTIVE'} /> },
+    { header: 'Status', accessor: 'status', cell: (row) => <StatusBadge status={row.status} /> },
   ];
 
   if (error) return <ErrorState message={error} onRetry={loadTransactions} />;

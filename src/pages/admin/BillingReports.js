@@ -7,7 +7,6 @@ import EmptyState from '../../components/ui/EmptyState';
 import ErrorState from '../../components/ui/ErrorState';
 import StatCard from '../../components/ui/StatCard';
 import { FiFileText, FiDollarSign, FiTrendingUp, FiClock } from 'react-icons/fi';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 
 export default function BillingReports() {
   const [bills, setBills] = useState([]);
@@ -36,18 +35,9 @@ export default function BillingReports() {
   const paidBills = bills.filter(b => b.paymentStatus === 'PAID').length;
   const pendingBills = bills.filter(b => b.paymentStatus !== 'PAID').length;
 
-  const monthlyData = [
-    { month: 'Jan', revenue: 12500 },
-    { month: 'Feb', revenue: 18200 },
-    { month: 'Mar', revenue: 15900 },
-    { month: 'Apr', revenue: 23400 },
-    { month: 'May', revenue: 19800 },
-    { month: 'Jun', revenue: 27500 },
-  ];
-
   const columns = [
     { header: 'Bill ID', accessor: 'billingId', sortable: true },
-    { header: 'Transaction ID', accessor: 'transactionId', cell: (row) => row.transaction?.transactionId || row.transactionId || '—' },
+    { header: 'Transaction ID', accessor: 'transactionId', cell: (row) => row.transactionId || '—' },
     { header: 'Entry Time', accessor: 'entryTime', cell: (row) => row.entryTime ? new Date(row.entryTime).toLocaleString() : '—' },
     { header: 'Exit Time', accessor: 'exitTime', cell: (row) => row.exitTime ? new Date(row.exitTime).toLocaleString() : '—' },
     { header: 'Duration', accessor: 'duration', cell: (row) => row.duration ? `${row.duration}h` : '—' },
@@ -71,22 +61,6 @@ export default function BillingReports() {
         <StatCard icon={FiDollarSign} label="Total Revenue" value={`₹${totalRevenue.toLocaleString()}`} color="emerald" />
         <StatCard icon={FiTrendingUp} label="Paid Bills" value={paidBills} color="blue" />
         <StatCard icon={FiClock} label="Pending Bills" value={pendingBills} color="amber" />
-      </div>
-
-      {/* Revenue Chart */}
-      <div className="card p-5 mb-6">
-        <h3 className="text-sm font-semibold text-surface-900 dark:text-white mb-4">Monthly Revenue</h3>
-        <div className="h-64">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={monthlyData}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-              <XAxis dataKey="month" stroke="#94a3b8" fontSize={12} />
-              <YAxis stroke="#94a3b8" fontSize={12} />
-              <Tooltip />
-              <Bar dataKey="revenue" fill="#6366f1" radius={[4, 4, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
       </div>
 
       {bills.length === 0 && !loading ? (

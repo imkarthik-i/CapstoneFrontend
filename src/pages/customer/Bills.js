@@ -32,7 +32,7 @@ export default function Bills() {
 
   const columns = [
     { header: 'Bill ID', accessor: 'billingId', sortable: true },
-    { header: 'Transaction', accessor: 'transactionId', cell: (row) => row.transaction?.transactionId || row.transactionId || '—' },
+    { header: 'Transaction', accessor: 'transactionId', cell: (row) => row.transactionId || '—' },
     { header: 'Entry Time', accessor: 'entryTime', cell: (row) => row.entryTime ? new Date(row.entryTime).toLocaleString() : '—' },
     { header: 'Exit Time', accessor: 'exitTime', cell: (row) => row.exitTime ? new Date(row.exitTime).toLocaleString() : '—' },
     { header: 'Duration', accessor: 'duration', cell: (row) => row.duration ? `${row.duration}` : '—' },

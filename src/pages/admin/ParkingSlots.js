@@ -7,7 +7,7 @@ import Breadcrumb from '../../components/ui/Breadcrumb';
 import ErrorState from '../../components/ui/ErrorState';
 import EmptyState from '../../components/ui/EmptyState';
 import StatusBadge from '../../components/ui/StatusBadge';
-import { FiLayers, FiPlus, FiTrash2, FiGrid, FiList } from 'react-icons/fi';
+import { FiLayers, FiEdit2, FiTrash2, FiGrid, FiList } from 'react-icons/fi';
 import toast from 'react-hot-toast';
 
 export default function ParkingSlots() {
@@ -16,7 +16,7 @@ export default function ParkingSlots() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [viewMode, setViewMode] = useState('table');
-  const [createModal, setCreateModal] = useState(false);
+  const [editModal, setEditModal] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState(false);
   const [selectedSlot, setSelectedSlot] = useState(null);
   const [form, setForm] = useState({ slotNumber: '', slotType: 'CAR', floorNumber: '', parkingLot: '', status: 'AVAILABLE' });
@@ -45,11 +45,12 @@ export default function ParkingSlots() {
     if (filters.status && s.status !== filters.status) return false;
     if (filters.type && s.slotType !== filters.type) return false;
     if (filters.floor && s.floorNumber !== parseInt(filters.floor)) return false;
-    if (filters.lot && (s.parkingLot?.lotId !== parseInt(filters.lot) && s.parkingLot?.id !== parseInt(filters.lot))) return false;
+    if (filters.lot && s.lotId !== parseInt(filters.lot)) return false;
     return true;
   });
 
-  const handleCreate = async () => {
+  const handleEdit = async () => {
+    if (!selectedSlot) return;
     setSaving(true);
     try {
       const payload = {
@@ -58,13 +59,12 @@ export default function ParkingSlots() {
         floorNumber: parseInt(form.floorNumber),
         lotId: parseInt(form.parkingLot),
       };
-      await parkingSlotAPI.create(payload);
-      toast.success('Parking slot created');
-      setCreateModal(false);
-      setForm({ slotNumber: '', slotType: 'CAR', floorNumber: '', parkingLot: '', status: 'AVAILABLE' });
+      await parkingSlotAPI.update(selectedSlot.id || selectedSlot.slotId, payload);
+      toast.success('Parking slot updated');
+      setEditModal(false);
       loadData();
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Failed to create slot');
+      toast.error(err.response?.data?.message || 'Failed to update slot');
     } finally {
       setSaving(false);
     }
@@ -85,6 +85,18 @@ export default function ParkingSlots() {
     }
   };
 
+  const openEdit = (slot) => {
+    setSelectedSlot(slot);
+    setForm({
+      slotNumber: slot.slotNumber || '',
+      slotType: slot.slotType || 'CAR',
+      floorNumber: slot.floorNumber?.toString() || '',
+      parkingLot: slot.lotId?.toString() || '',
+      status: slot.status || 'AVAILABLE',
+    });
+    setEditModal(true);
+  };
+
   const statusColor = (status) => {
     switch (status) {
       case 'AVAILABLE': return 'border-emerald-500 bg-emerald-50 dark:bg-emerald-900/20';
@@ -99,12 +111,15 @@ export default function ParkingSlots() {
     { header: 'Type', accessor: 'slotType', cell: (row) => <StatusBadge status={row.slotType} /> },
     { header: 'Floor', accessor: 'floorNumber', sortable: true },
     { header: 'Status', accessor: 'status', cell: (row) => <StatusBadge status={row.status} /> },
-    { header: 'Lot', accessor: 'parkingLot', cell: (row) => row.parkingLot?.lotName || '—' },
+    { header: 'Lot', accessor: 'lotName', cell: (row) => row.lotName || '—' },
     {
       header: 'Actions',
       accessor: 'actions',
       cell: (row) => (
-        <button onClick={(e) => { e.stopPropagation(); setSelectedSlot(row); setDeleteConfirm(true); }} className="btn-ghost p-1.5 text-red-500"><FiTrash2 className="h-3.5 w-3.5" /></button>
+        <div className="flex items-center gap-1">
+          <button onClick={(e) => { e.stopPropagation(); openEdit(row); }} className="btn-ghost p-1.5 text-blue-500" title="Edit"><FiEdit2 className="h-3.5 w-3.5" /></button>
+          <button onClick={(e) => { e.stopPropagation(); setSelectedSlot(row); setDeleteConfirm(true); }} className="btn-ghost p-1.5 text-red-500" title="Delete"><FiTrash2 className="h-3.5 w-3.5" /></button>
+        </div>
       ),
     },
   ];
@@ -124,10 +139,6 @@ export default function ParkingSlots() {
             <button onClick={() => setViewMode('table')} className={`p-2 ${viewMode === 'table' ? 'bg-primary-50 dark:bg-primary-900/20 text-primary-600' : 'text-surface-400 hover:bg-surface-50 dark:hover:bg-surface-800'}`}><FiList className="h-4 w-4" /></button>
             <button onClick={() => setViewMode('grid')} className={`p-2 ${viewMode === 'grid' ? 'bg-primary-50 dark:bg-primary-900/20 text-primary-600' : 'text-surface-400 hover:bg-surface-50 dark:hover:bg-surface-800'}`}><FiGrid className="h-4 w-4" /></button>
           </div>
-          <button onClick={() => { setForm({ slotNumber: '', slotType: 'CAR', floorNumber: '', parkingLot: '', status: 'AVAILABLE' }); setCreateModal(true); }} className="btn-primary">
-            <FiPlus className="h-4 w-4" />
-            Add Slot
-          </button>
         </div>
       </div>
 
@@ -145,7 +156,6 @@ export default function ParkingSlots() {
             <option value="CAR">Car</option>
             <option value="BIKE">Bike</option>
             <option value="EV">EV</option>
-            <option value="TRUCK">Truck</option>
           </select>
           <input type="number" value={filters.floor} onChange={e => setFilters({ ...filters, floor: e.target.value })} className="input-field text-sm" placeholder="Floor #" />
           <select value={filters.lot} onChange={e => setFilters({ ...filters, lot: e.target.value })} className="select-field text-sm">
@@ -167,7 +177,7 @@ export default function ParkingSlots() {
                 <p className="text-sm font-bold text-surface-900 dark:text-white">{slot.slotNumber}</p>
                 <p className="text-xs text-surface-500">{slot.slotType} · Floor {slot.floorNumber}</p>
                 <StatusBadge status={slot.status} />
-                <p className="text-xs text-surface-400 mt-1">{slot.parkingLot?.lotName || ''}</p>
+                <p className="text-xs text-surface-400 mt-1">{slot.lotName || ''}</p>
               </div>
             ))}
           </div>
@@ -180,7 +190,7 @@ export default function ParkingSlots() {
         )
       )}
 
-      <Modal open={createModal} onClose={() => setCreateModal(false)} title="Create Parking Slot">
+      <Modal open={editModal} onClose={() => setEditModal(false)} title="Edit Parking Slot">
         <div className="space-y-4">
           <div>
             <label className="label">Parking Lot</label>
@@ -201,7 +211,6 @@ export default function ParkingSlots() {
               <option value="CAR">Car</option>
               <option value="BIKE">Bike</option>
               <option value="EV">EV</option>
-              <option value="TRUCK">Truck</option>
             </select>
           </div>
           <div>
@@ -209,8 +218,8 @@ export default function ParkingSlots() {
             <input type="number" value={form.floorNumber} onChange={e => setForm({ ...form, floorNumber: e.target.value })} className="input-field" placeholder="e.g. 1" min="0" required />
           </div>
           <div className="flex justify-end gap-3 pt-2">
-            <button onClick={() => setCreateModal(false)} className="btn-secondary">Cancel</button>
-            <button onClick={handleCreate} className="btn-primary" disabled={saving}>{saving ? 'Creating...' : 'Create Slot'}</button>
+            <button onClick={() => setEditModal(false)} className="btn-secondary">Cancel</button>
+            <button onClick={handleEdit} className="btn-primary" disabled={saving}>{saving ? 'Saving...' : 'Save Changes'}</button>
           </div>
         </div>
       </Modal>

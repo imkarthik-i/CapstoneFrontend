@@ -9,10 +9,8 @@ import {
   FiArrowRightCircle, FiDollarSign, FiTrendingUp, FiActivity,
   FiUserCheck, FiClock
 } from 'react-icons/fi';
-import { userAPI, vehicleAPI, parkingLotAPI, parkingSlotAPI, reservationAPI, parkingAPI } from '../../services/api';
-import { LineChart, Line, AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
-
-const COLORS = ['#6366f1', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6'];
+import { userAPI, vehicleAPI, parkingLotAPI, parkingSlotAPI, reservationAPI, parkingAPI, billingAPI } from '../../services/api';
+import { Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 
 export default function AdminDashboard() {
   const { user } = useAuth();
@@ -29,13 +27,14 @@ export default function AdminDashboard() {
     setLoading(true);
     setError(null);
     try {
-      const [usersRes, vehiclesRes, lotsRes, slotsRes, reservationsRes, transactionsRes] = await Promise.allSettled([
+      const [usersRes, vehiclesRes, lotsRes, slotsRes, reservationsRes, transactionsRes, billsRes] = await Promise.allSettled([
         userAPI.getAll(),
         vehicleAPI.getAll(),
         parkingLotAPI.getAll(),
         parkingSlotAPI.getAll(),
         reservationAPI.getAll(),
         parkingAPI.getAll(),
+        billingAPI.getAll(),
       ]);
 
       const users = usersRes.status === 'fulfilled' ? usersRes.value.data : [];
@@ -44,6 +43,7 @@ export default function AdminDashboard() {
       const slots = slotsRes.status === 'fulfilled' ? slotsRes.value.data : [];
       const reservations = reservationsRes.status === 'fulfilled' ? reservationsRes.value.data : [];
       const transactions = transactionsRes.status === 'fulfilled' ? transactionsRes.value.data : [];
+      const bills = billsRes.status === 'fulfilled' ? billsRes.value.data : [];
 
       const activeUsers = Array.isArray(users) ? users.filter(u => u.status !== 'INACTIVE').length : 0;
       const totalSlots = Array.isArray(slots) ? slots.length : 0;
@@ -52,34 +52,13 @@ export default function AdminDashboard() {
       const reservedSlots = Array.isArray(slots) ? slots.filter(s => s.status === 'RESERVED').length : 0;
       const totalReservations = Array.isArray(reservations) ? reservations.length : 0;
       const activeTransactions = Array.isArray(transactions) ? transactions.filter(t => t.status === 'ACTIVE').length : 0;
-
-      const revenueData = [
-        { month: 'Jan', revenue: 12500, occupancy: 65 },
-        { month: 'Feb', revenue: 18200, occupancy: 72 },
-        { month: 'Mar', revenue: 15900, occupancy: 68 },
-        { month: 'Apr', revenue: 23400, occupancy: 80 },
-        { month: 'May', revenue: 19800, occupancy: 75 },
-        { month: 'Jun', revenue: 27500, occupancy: 85 },
-      ];
+      const totalRevenue = Array.isArray(bills) ? bills.reduce((sum, b) => sum + (b.totalAmount || 0), 0) : 0;
 
       const slotUtilization = [
         { name: 'Available', value: availableSlots, color: '#10b981' },
         { name: 'Occupied', value: occupiedSlots, color: '#ef4444' },
         { name: 'Reserved', value: reservedSlots, color: '#f59e0b' },
-      ];
-
-      const vehicleTypeData = [
-        { name: 'Car', value: 45 },
-        { name: 'Bike', value: 30 },
-        { name: 'EV', value: 15 },
-        { name: 'Truck', value: 10 },
-      ];
-
-      const reservationStats = [
-        { name: 'Confirmed', value: 65 },
-        { name: 'Pending', value: 20 },
-        { name: 'Cancelled', value: 15 },
-      ];
+      ].filter(s => s.value > 0);
 
       setStats({
         totalUsers: Array.isArray(users) ? users.length : 0,
@@ -92,22 +71,36 @@ export default function AdminDashboard() {
         reservedSlots,
         totalReservations,
         activeTransactions,
-        totalRevenue: 98450,
-        monthlyRevenue: 27500,
-        revenueData,
+        totalRevenue,
         slotUtilization,
-        vehicleTypeData,
-        reservationStats,
       });
 
-      setRecentActivity([
-        { type: 'entry', text: 'Vehicle entered Slot A12', time: '2 min ago', icon: FiArrowRightCircle, color: 'text-emerald-500' },
-        { type: 'exit', text: 'Vehicle exited Slot B04', time: '5 min ago', icon: FiArrowRightCircle, color: 'text-blue-500' },
-        { type: 'reservation', text: 'Reservation #1024 created', time: '15 min ago', icon: FiCalendar, color: 'text-primary-500' },
-        { type: 'payment', text: 'Payment of ₹450 completed', time: '20 min ago', icon: FiDollarSign, color: 'text-emerald-500' },
-        { type: 'user', text: 'New user registered: John Doe', time: '1 hour ago', icon: FiUserCheck, color: 'text-purple-500' },
-        { type: 'cancellation', text: 'Reservation #1019 cancelled', time: '2 hours ago', icon: FiCalendar, color: 'text-red-500' },
-      ]);
+      const activity = [];
+      if (Array.isArray(transactions)) {
+        transactions.slice(-6).reverse().forEach(t => {
+          const isEntry = t.status === 'ACTIVE';
+          activity.push({
+            type: isEntry ? 'entry' : 'exit',
+            text: isEntry ? `Vehicle entered slot ${t.slotNumber || ''}` : `Vehicle exited slot ${t.slotNumber || ''}`,
+            time: t.entryTime ? new Date(t.entryTime).toLocaleString() : '',
+            icon: FiArrowRightCircle,
+            color: isEntry ? 'text-emerald-500' : 'text-blue-500',
+          });
+        });
+      }
+      if (Array.isArray(reservations)) {
+        reservations.slice(-3).reverse().forEach(r => {
+          activity.push({
+            type: 'reservation',
+            text: `Reservation created for slot ${r.parkingSlot?.slotNumber || ''}`,
+            time: r.startTime ? new Date(r.startTime).toLocaleString() : '',
+            icon: FiCalendar,
+            color: 'text-primary-500',
+          });
+        });
+      }
+      activity.sort((a, b) => new Date(b.time) - new Date(a.time));
+      setRecentActivity(activity.slice(0, 8));
     } catch (err) {
       setError('Failed to load dashboard data');
     } finally {
@@ -126,8 +119,8 @@ export default function AdminDashboard() {
     { icon: FiCalendar, label: 'Reserved Slots', value: stats?.reservedSlots, color: 'amber' },
     { icon: FiCalendar, label: 'Total Reservations', value: stats?.totalReservations, color: 'primary' },
     { icon: FiActivity, label: 'Active Transactions', value: stats?.activeTransactions, color: 'blue' },
-    { icon: FiDollarSign, label: 'Total Revenue', value: stats ? `₹${(stats.totalRevenue).toLocaleString()}` : null, color: 'emerald' },
-    { icon: FiTrendingUp, label: 'Monthly Revenue', value: stats ? `₹${(stats.monthlyRevenue).toLocaleString()}` : null, color: 'purple' },
+    { icon: FiDollarSign, label: 'Total Revenue', value: stats ? `₹${stats.totalRevenue.toLocaleString()}` : null, color: 'emerald' },
+    { icon: FiTrendingUp, label: 'Monthly Revenue', value: '—', color: 'purple' },
   ];
 
   return (
@@ -147,7 +140,6 @@ export default function AdminDashboard() {
         </div>
       )}
 
-      {/* Stats Grid */}
       {loading ? (
         <LoadingSkeleton type="card" count={12} />
       ) : (
@@ -158,67 +150,7 @@ export default function AdminDashboard() {
         </div>
       )}
 
-      {/* Charts Row */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
-        {/* Revenue Trend */}
-        <div className="card p-5">
-          <h3 className="text-sm font-semibold text-surface-900 dark:text-white mb-4">Revenue Trend</h3>
-          {loading ? (
-            <LoadingSkeleton type="chart" />
-          ) : (
-            <div className="h-64">
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={stats?.revenueData}>
-                  <defs>
-                    <linearGradient id="revenueGradient" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#6366f1" stopOpacity={0.3} />
-                      <stop offset="95%" stopColor="#6366f1" stopOpacity={0} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                  <XAxis dataKey="month" stroke="#94a3b8" fontSize={12} />
-                  <YAxis stroke="#94a3b8" fontSize={12} />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: '#fff',
-                      border: '1px solid #e2e8f0',
-                      borderRadius: '8px',
-                      boxShadow: '0 4px 6px -1px rgba(0,0,0,0.1)',
-                    }}
-                  />
-                  <Area type="monotone" dataKey="revenue" stroke="#6366f1" fill="url(#revenueGradient)" strokeWidth={2} />
-                </AreaChart>
-              </ResponsiveContainer>
-            </div>
-          )}
-        </div>
-
-        {/* Occupancy Trend */}
-        <div className="card p-5">
-          <h3 className="text-sm font-semibold text-surface-900 dark:text-white mb-4">Occupancy Trend</h3>
-          {loading ? (
-            <LoadingSkeleton type="chart" />
-          ) : (
-            <div className="h-64">
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={stats?.revenueData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                  <XAxis dataKey="month" stroke="#94a3b8" fontSize={12} />
-                  <YAxis stroke="#94a3b8" fontSize={12} unit="%" />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: '#fff',
-                      border: '1px solid #e2e8f0',
-                      borderRadius: '8px',
-                    }}
-                  />
-                  <Line type="monotone" dataKey="occupancy" stroke="#10b981" strokeWidth={2} dot={{ fill: '#10b981', strokeWidth: 2 }} />
-                </LineChart>
-              </ResponsiveContainer>
-            </div>
-          )}
-        </div>
-
         {/* Slot Utilization */}
         <div className="card p-5">
           <h3 className="text-sm font-semibold text-surface-900 dark:text-white mb-4">Slot Utilization</h3>
@@ -247,33 +179,8 @@ export default function AdminDashboard() {
             </div>
           )}
         </div>
-
-        {/* Vehicle Type Distribution */}
-        <div className="card p-5">
-          <h3 className="text-sm font-semibold text-surface-900 dark:text-white mb-4">Vehicle Type Distribution</h3>
-          {loading ? (
-            <LoadingSkeleton type="chart" />
-          ) : (
-            <div className="h-64">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={stats?.vehicleTypeData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                  <XAxis dataKey="name" stroke="#94a3b8" fontSize={12} />
-                  <YAxis stroke="#94a3b8" fontSize={12} />
-                  <Tooltip />
-                  <Bar dataKey="value" radius={[4, 4, 0, 0]}>
-                    {stats?.vehicleTypeData?.map((entry, index) => (
-                      <Cell key={index} fill={COLORS[index % COLORS.length]} />
-                    ))}
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          )}
-        </div>
       </div>
 
-      {/* Activity Feed + Quick Links */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Activity Feed */}
         <div className="lg:col-span-2 card">
@@ -283,6 +190,8 @@ export default function AdminDashboard() {
           <div className="p-5">
             {loading ? (
               <LoadingSkeleton type="list" count={6} />
+            ) : recentActivity.length === 0 ? (
+              <p className="text-sm text-surface-400 text-center py-8">No recent activity</p>
             ) : (
               <div className="space-y-4">
                 {recentActivity.map((item, i) => (

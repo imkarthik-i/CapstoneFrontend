@@ -66,8 +66,12 @@ export const parkingLotAPI = {
 export const parkingSlotAPI = {
   getAll: () => api.get('/api/slots'),
   getById: (id) => api.get(`/api/slots/${id}`),
-  getAvailable: () => api.get('/api/slots/available'),
-  getAvailableByType: (type) => api.get(`/api/slots/available/${type}`),
+  getAvailable: (lotId, slotType) => {
+    const params = {};
+    if (lotId) params.lotId = lotId;
+    if (slotType) params.slotType = slotType;
+    return api.get('/api/slots/available', { params });
+  },
   create: (slotData) => api.post('/api/slots', slotData),
   update: (id, slotData) => api.put(`/api/slots/${id}`, slotData),
   delete: (id) => api.delete(`/api/slots/${id}`),
@@ -93,7 +97,7 @@ export const parkingAPI = {
     api.post(`/api/parking/exit?transactionId=${transactionId}`),
   getById: (id) => api.get(`/api/parking/${id}`),
   getMy: () => api.get('/api/parking/my'),
-  getAll: () => api.get('/api/parking'),
+  getAll: () => api.get('/api/parking/all'),
   getReservedSlots: () => api.get('/api/parking/reserved-slots'),
 };
 

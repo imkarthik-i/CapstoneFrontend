@@ -14,7 +14,6 @@ export default function StatusBadge({ status, size = 'sm' }) {
     SUCCESS: { class: 'badge-green', label: 'Success' },
     CAR: { class: 'badge-blue', label: 'Car' },
     BIKE: { class: 'badge-green', label: 'Bike' },
-    TRUCK: { class: 'badge-purple', label: 'Truck' },
     EV: { class: 'badge-cyan', label: 'EV' },
     ROLE_ADMIN: { class: 'badge-purple', label: 'Admin' },
     ADMIN: { class: 'badge-purple', label: 'Admin' },

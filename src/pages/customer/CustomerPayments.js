@@ -69,7 +69,7 @@ SMART PARKING SYSTEM - PAYMENT RECEIPT
 ========================================
 Receipt #: ${payment.paymentId || payment.id}
 Amount: ₹${payment.amount || 0}
-Method: ${payment.method}
+Method: ${payment.paymentMethod}
 Status: ${payment.status}
 Date: ${payment.paymentTime ? new Date(payment.paymentTime).toLocaleString() : ''}
 ========================================
@@ -88,8 +88,8 @@ Thank you for using Smart Parking!
   const columns = [
     { header: 'Payment ID', accessor: 'paymentId', sortable: true },
     { header: 'Amount', accessor: 'amount', cell: (row) => `₹${row.amount || 0}` },
-    { header: 'Method', accessor: 'method', cell: (row) => <StatusBadge status={row.method} /> },
-    { header: 'Status', accessor: 'status', cell: (row) => <StatusBadge status={row.status === 'SUCCESS' ? 'SUCCESS' : row.status} /> },
+    { header: 'Method', accessor: 'paymentMethod', cell: (row) => <StatusBadge status={row.paymentMethod} /> },
+    { header: 'Status', accessor: 'status', cell: (row) => <StatusBadge status={row.status === 'SUCCESS' ? 'SUCCESS' : row.status || '—'} /> },
     { header: 'Date', accessor: 'paymentTime', cell: (row) => row.paymentTime ? new Date(row.paymentTime).toLocaleString() : '—' },
     {
       header: 'Actions',

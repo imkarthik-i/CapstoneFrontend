@@ -19,7 +19,7 @@ export default function ParkingLots() {
   const [editModal, setEditModal] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState(false);
   const [selectedLot, setSelectedLot] = useState(null);
-  const [form, setForm] = useState({ lotName: '', location: '', totalSlots: '' });
+  const [form, setForm] = useState({ lotName: '', location: '', totalSlots: '', carSlots: '', bikeSlots: '', evSlots: '' });
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -51,10 +51,22 @@ export default function ParkingLots() {
   const handleCreate = async () => {
     setSaving(true);
     try {
-      await parkingLotAPI.create(form);
+      const payload = {
+        ...form,
+        totalSlots: parseInt(form.totalSlots),
+        carSlots: parseInt(form.carSlots),
+        bikeSlots: parseInt(form.bikeSlots),
+        evSlots: parseInt(form.evSlots),
+      };
+      if (payload.carSlots + payload.bikeSlots + payload.evSlots !== payload.totalSlots) {
+        toast.error('Breakdown must sum to total slots');
+        setSaving(false);
+        return;
+      }
+      await parkingLotAPI.create(payload);
       toast.success('Parking lot created');
       setCreateModal(false);
-      setForm({ lotName: '', location: '', totalSlots: '' });
+      setForm({ lotName: '', location: '', totalSlots: '', carSlots: '', bikeSlots: '', evSlots: '' });
       loadData();
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to create lot');
@@ -67,7 +79,19 @@ export default function ParkingLots() {
     if (!selectedLot) return;
     setSaving(true);
     try {
-      await parkingLotAPI.update(selectedLot.id || selectedLot.lotId, form);
+      const payload = {
+        ...form,
+        totalSlots: parseInt(form.totalSlots),
+        carSlots: parseInt(form.carSlots),
+        bikeSlots: parseInt(form.bikeSlots),
+        evSlots: parseInt(form.evSlots),
+      };
+      if (payload.carSlots + payload.bikeSlots + payload.evSlots !== payload.totalSlots) {
+        toast.error('Breakdown must sum to total slots');
+        setSaving(false);
+        return;
+      }
+      await parkingLotAPI.update(selectedLot.id || selectedLot.lotId, payload);
       toast.success('Parking lot updated');
       setEditModal(false);
       loadData();
@@ -82,7 +106,7 @@ export default function ParkingLots() {
     if (!selectedLot) return;
     setSaving(true);
     try {
-      const lotSlots = slots.filter(s => s.parkingLot?.lotId === selectedLot.id || s.parkingLot?.lotId === selectedLot.lotId);
+      const lotSlots = slots.filter(s => s.lotId === selectedLot.id || s.lotId === selectedLot.lotId);
       if (lotSlots.some(s => s.status === 'OCCUPIED' || s.status === 'RESERVED')) {
         toast.error('Cannot delete lot with active slots');
         setDeleteConfirm(false);
@@ -101,17 +125,15 @@ export default function ParkingLots() {
 
   const openEdit = (lot) => {
     setSelectedLot(lot);
-    setForm({ lotName: lot.lotName || '', location: lot.location || '', totalSlots: lot.totalSlots || '' });
+    setForm({
+      lotName: lot.lotName || '',
+      location: lot.location || '',
+      totalSlots: lot.totalSlots || '',
+      carSlots: lot.carSlots || '',
+      bikeSlots: lot.bikeSlots || '',
+      evSlots: lot.evSlots || '',
+    });
     setEditModal(true);
-  };
-
-  const getLotStats = (lot) => {
-    const lotSlots = slots.filter(s => s.parkingLot?.lotId === lot.id || s.parkingLot?.lotId === lot.lotId);
-    return {
-      total: lotSlots.length,
-      available: lotSlots.filter(s => s.status === 'AVAILABLE').length,
-      occupied: lotSlots.filter(s => s.status === 'OCCUPIED').length,
-    };
   };
 
   const columns = [
@@ -121,15 +143,14 @@ export default function ParkingLots() {
       header: 'Total Slots',
       accessor: 'totalSlots',
       sortable: true,
-      cell: (row) => row.totalSlots || getLotStats(row).total,
     },
     {
       header: 'Available',
-      cell: (row) => getLotStats(row).available,
+      accessor: 'availableSlots',
     },
     {
       header: 'Occupied',
-      cell: (row) => getLotStats(row).occupied,
+      accessor: 'occupiedSlots',
     },
     {
       header: 'Actions',
@@ -153,7 +174,7 @@ export default function ParkingLots() {
           <h1 className="text-2xl font-bold text-surface-900 dark:text-white">Parking Lots</h1>
           <p className="text-sm text-surface-500 dark:text-surface-400 mt-1">{lots.length} lots</p>
         </div>
-        <button onClick={() => { setForm({ lotName: '', location: '', totalSlots: '' }); setCreateModal(true); }} className="btn-primary">
+        <button onClick={() => { setForm({ lotName: '', location: '', totalSlots: '', carSlots: '', bikeSlots: '', evSlots: '' }); setCreateModal(true); }} className="btn-primary">
           <FiPlus className="h-4 w-4" />
           Add Lot
         </button>
@@ -166,7 +187,7 @@ export default function ParkingLots() {
       </div>
 
       {lots.length === 0 && !loading ? (
-        <EmptyState icon={FiMapPin} title="No parking lots" message="Create your first parking lot to get started." action={() => { setForm({ lotName: '', location: '', totalSlots: '' }); setCreateModal(true); }} actionLabel="Create Lot" />
+        <EmptyState icon={FiMapPin} title="No parking lots" message="Create your first parking lot to get started." action={() => { setForm({ lotName: '', location: '', totalSlots: '', carSlots: '', bikeSlots: '', evSlots: '' }); setCreateModal(true); }} actionLabel="Create Lot" />
       ) : (
         <DataTable columns={columns} data={lots} loading={loading} searchable searchPlaceholder="Search lots..." />
       )}
@@ -184,6 +205,39 @@ export default function ParkingLots() {
           <div>
             <label className="label">Total Slots</label>
             <input type="number" value={form.totalSlots} onChange={e => setForm({ ...form, totalSlots: e.target.value })} className="input-field" placeholder="e.g. 50" min="1" required />
+          </div>
+          <div className="grid grid-cols-3 gap-3">
+            <div>
+              <label className="label">Car Slots</label>
+              <input type="number" value={form.carSlots} onChange={e => setForm({ ...form, carSlots: e.target.value })} className="input-field" placeholder="0" min="0" required />
+            </div>
+            <div>
+              <label className="label">Bike Slots</label>
+              <input type="number" value={form.bikeSlots} onChange={e => setForm({ ...form, bikeSlots: e.target.value })} className="input-field" placeholder="0" min="0" required />
+            </div>
+            <div>
+              <label className="label">EV Slots</label>
+              <input type="number" value={form.evSlots} onChange={e => setForm({ ...form, evSlots: e.target.value })} className="input-field" placeholder="0" min="0" required />
+            </div>
+          </div>
+          <div className={`text-sm px-3 py-2 rounded-md ${(() => {
+            const c = parseInt(form.carSlots) || 0;
+            const b = parseInt(form.bikeSlots) || 0;
+            const e = parseInt(form.evSlots) || 0;
+            const t = parseInt(form.totalSlots) || 0;
+            const sum = c + b + e;
+            if (t === 0) return 'bg-surface-100 dark:bg-surface-800 text-surface-500';
+            return sum === t ? 'bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400' : 'bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400';
+          })()}`}>
+            {(() => {
+              const c = parseInt(form.carSlots) || 0;
+              const b = parseInt(form.bikeSlots) || 0;
+              const e = parseInt(form.evSlots) || 0;
+              const t = parseInt(form.totalSlots) || 0;
+              const sum = c + b + e;
+              if (t === 0) return 'Enter total slots and breakdown';
+              return `Total: ${sum} (Car: ${c}, Bike: ${b}, EV: ${e})${sum !== t ? ` — Expected ${t}` : ''}`;
+            })()}
           </div>
           <div className="flex justify-end gap-3 pt-2">
             <button onClick={() => setCreateModal(false)} className="btn-secondary">Cancel</button>
@@ -205,6 +259,39 @@ export default function ParkingLots() {
           <div>
             <label className="label">Total Slots</label>
             <input type="number" value={form.totalSlots} onChange={e => setForm({ ...form, totalSlots: e.target.value })} className="input-field" min="1" />
+          </div>
+          <div className="grid grid-cols-3 gap-3">
+            <div>
+              <label className="label">Car Slots</label>
+              <input type="number" value={form.carSlots} onChange={e => setForm({ ...form, carSlots: e.target.value })} className="input-field" placeholder="0" min="0" />
+            </div>
+            <div>
+              <label className="label">Bike Slots</label>
+              <input type="number" value={form.bikeSlots} onChange={e => setForm({ ...form, bikeSlots: e.target.value })} className="input-field" placeholder="0" min="0" />
+            </div>
+            <div>
+              <label className="label">EV Slots</label>
+              <input type="number" value={form.evSlots} onChange={e => setForm({ ...form, evSlots: e.target.value })} className="input-field" placeholder="0" min="0" />
+            </div>
+          </div>
+          <div className={`text-sm px-3 py-2 rounded-md ${(() => {
+            const c = parseInt(form.carSlots) || 0;
+            const b = parseInt(form.bikeSlots) || 0;
+            const e = parseInt(form.evSlots) || 0;
+            const t = parseInt(form.totalSlots) || 0;
+            const sum = c + b + e;
+            if (t === 0) return 'bg-surface-100 dark:bg-surface-800 text-surface-500';
+            return sum === t ? 'bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400' : 'bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400';
+          })()}`}>
+            {(() => {
+              const c = parseInt(form.carSlots) || 0;
+              const b = parseInt(form.bikeSlots) || 0;
+              const e = parseInt(form.evSlots) || 0;
+              const t = parseInt(form.totalSlots) || 0;
+              const sum = c + b + e;
+              if (t === 0) return 'Enter total slots and breakdown';
+              return `Total: ${sum} (Car: ${c}, Bike: ${b}, EV: ${e})${sum !== t ? ` — Expected ${t}` : ''}`;
+            })()}
           </div>
           <div className="flex justify-end gap-3 pt-2">
             <button onClick={() => setEditModal(false)} className="btn-secondary">Cancel</button>

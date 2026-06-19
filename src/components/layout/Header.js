@@ -1,21 +1,18 @@
 import { useState, useRef, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import ThemeToggle from './ThemeToggle';
-import { FiMenu, FiBell, FiSearch, FiChevronDown, FiUser, FiLogOut, FiSettings } from 'react-icons/fi';
+import { FiMenu, FiChevronDown, FiUser, FiLogOut, FiSettings } from 'react-icons/fi';
 import { useNavigate } from 'react-router-dom';
 
-export default function Header({ onMenuClick, onSearchToggle }) {
+export default function Header({ onMenuClick }) {
   const { user, isAdmin, logout } = useAuth();
   const navigate = useNavigate();
   const [profileOpen, setProfileOpen] = useState(false);
-  const [notifOpen, setNotifOpen] = useState(false);
   const profileRef = useRef(null);
-  const notifRef = useRef(null);
 
   useEffect(() => {
     const handleClick = (e) => {
       if (profileRef.current && !profileRef.current.contains(e.target)) setProfileOpen(false);
-      if (notifRef.current && !notifRef.current.contains(e.target)) setNotifOpen(false);
     };
     document.addEventListener('mousedown', handleClick);
     return () => document.removeEventListener('mousedown', handleClick);
@@ -26,13 +23,6 @@ export default function Header({ onMenuClick, onSearchToggle }) {
     navigate('/login');
   };
 
-  const notifications = [
-    { id: 1, text: 'New vehicle entered Slot A12', time: '2 min ago', unread: true },
-    { id: 2, text: 'Payment of ₹150 received', time: '15 min ago', unread: true },
-    { id: 3, text: 'Reservation #1024 cancelled', time: '1 hour ago', unread: false },
-    { id: 4, text: 'New user registered', time: '2 hours ago', unread: false },
-  ];
-
   return (
     <header className="sticky top-0 z-20 bg-white/80 dark:bg-surface-900/80 backdrop-blur-xl border-b border-surface-200 dark:border-surface-700">
       <div className="flex items-center justify-between h-16 px-4 lg:px-6">
@@ -40,40 +30,10 @@ export default function Header({ onMenuClick, onSearchToggle }) {
           <button onClick={onMenuClick} className="btn-ghost p-2 lg:hidden">
             <FiMenu className="h-5 w-5" />
           </button>
-          <button onClick={onSearchToggle} className="btn-ghost p-2 hidden sm:flex">
-            <FiSearch className="h-4.5 w-4.5" />
-          </button>
         </div>
 
         <div className="flex items-center gap-2">
           <ThemeToggle />
-
-          {/* Notifications */}
-          <div className="relative" ref={notifRef}>
-            <button
-              onClick={() => setNotifOpen(!notifOpen)}
-              className="btn-ghost p-2 relative"
-            >
-              <FiBell className="h-4.5 w-4.5" />
-              <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-red-500 ring-2 ring-white dark:ring-surface-900" />
-            </button>
-            {notifOpen && (
-              <div className="absolute right-0 top-full mt-2 w-80 card py-2 animate-scale-in shadow-xl">
-                <div className="px-4 py-2 border-b border-surface-200 dark:border-surface-700 flex items-center justify-between">
-                  <h3 className="text-sm font-semibold text-surface-900 dark:text-white">Notifications</h3>
-                  <button className="text-xs text-primary-600 hover:text-primary-700">Mark all read</button>
-                </div>
-                <div className="max-h-72 overflow-y-auto">
-                  {notifications.map(n => (
-                    <div key={n.id} className={`px-4 py-3 hover:bg-surface-50 dark:hover:bg-surface-800/50 cursor-pointer transition-colors ${n.unread ? 'bg-primary-50/50 dark:bg-primary-900/10' : ''}`}>
-                      <p className="text-sm text-surface-700 dark:text-surface-300">{n.text}</p>
-                      <p className="text-xs text-surface-400 mt-0.5">{n.time}</p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
 
           {/* Profile dropdown */}
           <div className="relative" ref={profileRef}>

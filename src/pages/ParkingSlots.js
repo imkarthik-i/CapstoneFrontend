@@ -7,7 +7,9 @@ const ParkingSlots = () => {
   const { isAdmin } = useAuth();
   const [slots, setSlots] = useState([]);
   const [lots, setLots] = useState([]);
-  const [showModal, setShowModal] = useState(false);
+  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [selectedSlot, setSelectedSlot] = useState(null);
   const [formData, setFormData] = useState({
     lotId: '',
     slotNumber: '',
@@ -44,18 +46,33 @@ const ParkingSlots = () => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
-  const handleSubmit = async (e) => {
+  const handleCreate = async (e) => {
     e.preventDefault();
     setError('');
     setSuccess('');
     try {
       await parkingSlotAPI.create(formData);
       setSuccess('Slot created successfully');
-      setShowModal(false);
+      setShowCreateModal(false);
       setFormData({ lotId: '', slotNumber: '', slotType: 'CAR', floorNumber: 1 });
       fetchSlots();
     } catch (err) {
       setError(err.response?.data?.message || 'Failed to create slot');
+    }
+  };
+
+  const handleEdit = async (e) => {
+    e.preventDefault();
+    setError('');
+    setSuccess('');
+    try {
+      await parkingSlotAPI.update(selectedSlot.slotId, formData);
+      setSuccess('Slot updated successfully');
+      setShowEditModal(false);
+      setSelectedSlot(null);
+      fetchSlots();
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to update slot');
     }
   };
 
@@ -69,6 +86,17 @@ const ParkingSlots = () => {
         setError(err.response?.data?.message || 'Failed to delete slot');
       }
     }
+  };
+
+  const openEdit = (slot) => {
+    setSelectedSlot(slot);
+    setFormData({
+      lotId: slot.parkingLot?.lotId?.toString() || '',
+      slotNumber: slot.slotNumber,
+      slotType: slot.slotType,
+      floorNumber: slot.floorNumber
+    });
+    setShowEditModal(true);
   };
 
   const getStatusBadge = (status) => {
@@ -97,7 +125,7 @@ const ParkingSlots = () => {
           <p className="text-muted mb-0">Manage parking slot assignments</p>
         </div>
         {isAdmin && (
-          <Button variant="primary" onClick={() => setShowModal(true)}>
+          <Button variant="primary" onClick={() => setShowCreateModal(true)}>
             + Add New Slot
           </Button>
         )}
@@ -137,13 +165,8 @@ const ParkingSlots = () => {
                   </td>
                   {isAdmin && (
                     <td>
-                      <Button
-                        variant="outline-danger"
-                        size="sm"
-                        onClick={() => handleDelete(slot.slotId)}
-                      >
-                        Delete
-                      </Button>
+                      <Button variant="outline-primary" size="sm" className="me-2" onClick={() => openEdit(slot)}>Edit</Button>
+                      <Button variant="outline-danger" size="sm" onClick={() => handleDelete(slot.slotId)}>Delete</Button>
                     </td>
                   )}
                 </tr>
@@ -160,46 +183,29 @@ const ParkingSlots = () => {
         </Card.Body>
       </Card>
 
-      <Modal show={showModal} onHide={() => setShowModal(false)} centered>
+      {/* Create Modal */}
+      <Modal show={showCreateModal} onHide={() => setShowCreateModal(false)} centered>
         <Modal.Header closeButton className="bg-primary text-white">
           <Modal.Title>Add New Parking Slot</Modal.Title>
         </Modal.Header>
-        <Form onSubmit={handleSubmit}>
+        <Form onSubmit={handleCreate}>
           <Modal.Body>
             <Form.Group className="mb-3">
               <Form.Label>Parking Lot</Form.Label>
-              <Form.Select
-                name="lotId"
-                value={formData.lotId}
-                onChange={handleChange}
-                required
-              >
+              <Form.Select name="lotId" value={formData.lotId} onChange={handleChange} required>
                 <option value="">Select Parking Lot</option>
                 {lots.map((lot) => (
-                  <option key={lot.lotId} value={lot.lotId}>
-                    {lot.lotName} - {lot.location}
-                  </option>
+                  <option key={lot.lotId} value={lot.lotId}>{lot.lotName} - {lot.location}</option>
                 ))}
               </Form.Select>
             </Form.Group>
             <Form.Group className="mb-3">
               <Form.Label>Slot Number</Form.Label>
-              <Form.Control
-                type="text"
-                name="slotNumber"
-                value={formData.slotNumber}
-                onChange={handleChange}
-                placeholder="e.g., A1, B2"
-                required
-              />
+              <Form.Control type="text" name="slotNumber" value={formData.slotNumber} onChange={handleChange} placeholder="e.g., A1, B2" required />
             </Form.Group>
             <Form.Group className="mb-3">
               <Form.Label>Slot Type</Form.Label>
-              <Form.Select
-                name="slotType"
-                value={formData.slotType}
-                onChange={handleChange}
-              >
+              <Form.Select name="slotType" value={formData.slotType} onChange={handleChange}>
                 <option value="CAR">Car</option>
                 <option value="BIKE">Bike</option>
                 <option value="EV">EV</option>
@@ -207,23 +213,52 @@ const ParkingSlots = () => {
             </Form.Group>
             <Form.Group className="mb-3">
               <Form.Label>Floor Number</Form.Label>
-              <Form.Control
-                type="number"
-                name="floorNumber"
-                value={formData.floorNumber}
-                onChange={handleChange}
-                min="1"
-                required
-              />
+              <Form.Control type="number" name="floorNumber" value={formData.floorNumber} onChange={handleChange} min="1" required />
             </Form.Group>
           </Modal.Body>
           <Modal.Footer>
-            <Button variant="secondary" onClick={() => setShowModal(false)}>
-              Cancel
-            </Button>
-            <Button variant="primary" type="submit">
-              Create Slot
-            </Button>
+            <Button variant="secondary" onClick={() => setShowCreateModal(false)}>Cancel</Button>
+            <Button variant="primary" type="submit">Create Slot</Button>
+          </Modal.Footer>
+        </Form>
+      </Modal>
+
+      {/* Edit Modal */}
+      <Modal show={showEditModal} onHide={() => setShowEditModal(false)} centered>
+        <Modal.Header closeButton className="bg-warning text-white">
+          <Modal.Title>Edit Parking Slot</Modal.Title>
+        </Modal.Header>
+        <Form onSubmit={handleEdit}>
+          <Modal.Body>
+            <Form.Group className="mb-3">
+              <Form.Label>Parking Lot</Form.Label>
+              <Form.Select name="lotId" value={formData.lotId} onChange={handleChange} required>
+                <option value="">Select Parking Lot</option>
+                {lots.map((lot) => (
+                  <option key={lot.lotId} value={lot.lotId}>{lot.lotName} - {lot.location}</option>
+                ))}
+              </Form.Select>
+            </Form.Group>
+            <Form.Group className="mb-3">
+              <Form.Label>Slot Number</Form.Label>
+              <Form.Control type="text" name="slotNumber" value={formData.slotNumber} onChange={handleChange} required />
+            </Form.Group>
+            <Form.Group className="mb-3">
+              <Form.Label>Slot Type</Form.Label>
+              <Form.Select name="slotType" value={formData.slotType} onChange={handleChange}>
+                <option value="CAR">Car</option>
+                <option value="BIKE">Bike</option>
+                <option value="EV">EV</option>
+              </Form.Select>
+            </Form.Group>
+            <Form.Group className="mb-3">
+              <Form.Label>Floor Number</Form.Label>
+              <Form.Control type="number" name="floorNumber" value={formData.floorNumber} onChange={handleChange} min="1" required />
+            </Form.Group>
+          </Modal.Body>
+          <Modal.Footer>
+            <Button variant="secondary" onClick={() => setShowEditModal(false)}>Cancel</Button>
+            <Button variant="warning" type="submit">Save Changes</Button>
           </Modal.Footer>
         </Form>
       </Modal>

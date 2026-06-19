@@ -118,7 +118,6 @@ export default function MyVehicles() {
               <option value="CAR">Car</option>
               <option value="BIKE">Bike</option>
               <option value="EV">EV</option>
-              <option value="TRUCK">Truck</option>
             </select>
           </div>
           <div>
@@ -148,7 +147,6 @@ export default function MyVehicles() {
               <option value="CAR">Car</option>
               <option value="BIKE">Bike</option>
               <option value="EV">EV</option>
-              <option value="TRUCK">Truck</option>
             </select>
           </div>
           <div>

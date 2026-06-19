@@ -19,7 +19,6 @@ import AdminReservations from './pages/admin/AdminReservations';
 import Transactions from './pages/admin/Transactions';
 import BillingReports from './pages/admin/BillingReports';
 import AdminPayments from './pages/admin/AdminPayments';
-import Metrics from './pages/admin/Metrics';
 import Settings from './pages/admin/Settings';
 
 // Customer
@@ -87,7 +86,6 @@ function App() {
             <Route path="/admin/transactions" element={<AppLayout><AdminRoute><Transactions /></AdminRoute></AppLayout>} />
             <Route path="/admin/billing" element={<AppLayout><AdminRoute><BillingReports /></AdminRoute></AppLayout>} />
             <Route path="/admin/payments" element={<AppLayout><AdminRoute><AdminPayments /></AdminRoute></AppLayout>} />
-            <Route path="/admin/metrics" element={<AppLayout><AdminRoute><Metrics /></AdminRoute></AppLayout>} />
             <Route path="/admin/settings" element={<AppLayout><AdminRoute><Settings /></AdminRoute></AppLayout>} />
 
             {/* Root redirect */}

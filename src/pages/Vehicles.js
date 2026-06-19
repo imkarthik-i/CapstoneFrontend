@@ -68,7 +68,6 @@ const Vehicles = () => {
     const variants = {
       'Car': 'primary',
       'Bike': 'success',
-      'Truck': 'warning',
       'EV': 'info'
     };
     return variants[type] || 'secondary';
@@ -170,7 +169,6 @@ const Vehicles = () => {
                 <option value="">Select Type</option>
                 <option value="Car">Car</option>
                 <option value="Bike">Bike</option>
-                <option value="Truck">Truck</option>
                 <option value="EV">EV</option>
               </Form.Select>
             </Form.Group>

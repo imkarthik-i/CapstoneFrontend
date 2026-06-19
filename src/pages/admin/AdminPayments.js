@@ -31,15 +31,15 @@ export default function AdminPayments() {
     }
   };
 
-  const successfulPayments = payments.filter(p => p.status === 'SUCCESS' || p.paymentStatus === 'PAID').length;
+  const successfulPayments = payments.filter(p => p.status === 'SUCCESS').length;
   const totalCollected = payments.reduce((sum, p) => sum + (p.amount || 0), 0);
 
   const columns = [
     { header: 'Payment ID', accessor: 'paymentId', sortable: true },
-    { header: 'Bill ID', accessor: 'billingId', cell: (row) => row.billing?.billingId || row.billingId || '—' },
+    { header: 'Bill ID', accessor: 'billingId', cell: (row) => row.billingId || '—' },
     { header: 'Amount', accessor: 'amount', cell: (row) => `₹${row.amount || 0}` },
-    { header: 'Method', accessor: 'method', cell: (row) => <StatusBadge status={row.method} /> },
-    { header: 'Status', accessor: 'status', cell: (row) => <StatusBadge status={row.status === 'SUCCESS' ? 'SUCCESS' : row.status} /> },
+    { header: 'Method', accessor: 'paymentMethod', cell: (row) => <StatusBadge status={row.paymentMethod} /> },
+    { header: 'Status', accessor: 'status', cell: (row) => <StatusBadge status={row.status === 'SUCCESS' ? 'SUCCESS' : row.status || '—'} /> },
     { header: 'Date', accessor: 'paymentTime', cell: (row) => row.paymentTime ? new Date(row.paymentTime).toLocaleString() : '—' },
   ];
 

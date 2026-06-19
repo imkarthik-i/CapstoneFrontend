@@ -4,7 +4,7 @@ import {
   FiGrid, FiUsers, FiTruck, FiMapPin, FiLayers, FiCalendar,
   FiArrowRightCircle, FiFileText, FiCreditCard, FiSettings,
   FiChevronLeft, FiChevronRight, FiLogOut, FiX,
-  FiDollarSign, FiBarChart2
+  FiDollarSign
 } from 'react-icons/fi';
 
 const adminLinks = [
@@ -17,7 +17,6 @@ const adminLinks = [
   { to: '/admin/transactions', icon: FiArrowRightCircle, label: 'Transactions' },
   { to: '/admin/billing', icon: FiFileText, label: 'Billing Reports' },
   { to: '/admin/payments', icon: FiDollarSign, label: 'Payments' },
-  { to: '/admin/metrics', icon: FiBarChart2, label: 'Metrics' },
   { to: '/admin/settings', icon: FiSettings, label: 'Settings' },
 ];
 
